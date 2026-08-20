@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>PHONK LAB</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background: #080808;
+        color: white;
+        font-family: Arial, Helvetica, sans-serif;
+    }
+
+    header {
+        padding: 25px;
+        text-align: center;
+        border-bottom: 1px solid #222;
+        background: linear-gradient(90deg, #080808, #181818, #080808);
+    }
+
+    header h1 {
+        margin: 0;
+        font-size: clamp(35px, 7vw, 70px);
+        letter-spacing: 8px;
+    }
+
+    header p {
+        color: #888;
+        margin-bottom: 0;
+    }
+
+    .app {
+        width: min(1200px, 94%);
+        margin: 30px auto;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    .panel {
+        background: #111;
+        border: 1px solid #242424;
+        border-radius: 15px;
+        padding: 22px;
+        box-shadow: 0 10px 40px rgba(0,0,0,.4);
+    }
+
+    h2 {
+        margin-top: 0;
+        letter-spacing: 2px;
+    }
+
+    button {
+        background: #1c1c1c;
+        color: white;
+        border: 1px solid #333;
+        border-radius: 8px;
+        padding: 12px 18px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: .2s;
+    }
+
+    button:hover {
+        transform: translateY(-2px);
+        background: #2a2a2a;
+        border-color: #777;
+    }
+
+    input[type="file"] {
+        width: 100%;
+        padding: 15px;
+        background: #0b0b0b;
+        border: 1px dashed #444;
+        border-radius: 10px;
+        color: #aaa;
+    }
+
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 15px;
+    }
+
+    .control {
+        margin: 20px 0;
+    }
+
+    .control label {
+        display: flex;
+        justify-content: space-between;
+        color: #aaa;
+        margin-bottom: 8px;
+    }
+
+    input[type="range"] {
+        width: 100%;
+    }
+
+    .value {
+        color: white;
+        font-weight: bold;
+    }
+
+    .sequencer {
+        display: grid;
+        grid-template-columns: 70px repeat(16, 1fr);
+        gap: 5px;
+        align-items: center;
+        margin-top: 15px;
+    }
+
+    .step-label {
+        color: #999;
+        font-size: 13px;
+    }
+
+    .step {
+        aspect-ratio: 1;
+        border-radius: 4px;
+        background: #202020;
+        border: 1px solid #333;
+        cursor: pointer;
+        transition: .1s;
+    }
+
+    .step.active {
+        background: white;
+        box-shadow: 0 0 10px rgba(255,255,255,.4);
+    }
+
+    .step.playing {
+        outline: 2px solid #888;
+    }
+
+    .keyboard {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+
+    .key {
+        width: 65px;
+        height: 110px;
+        background: #eee;
+        color: black;
+        border-radius: 5px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 10px;
+        font-weight: bold;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .key:active,
+    .key.active {
+        background: #aaa;
+        transform: translateY(3px);
+    }
+
+    .wide {
+        grid-column: 1 / -1;
+    }
+
+    .status {
+        color: #777;
+        font-size: 14px;
+        margin-top: 12px;
+    }
+
+    @media (max-width: 800px) {
+        .app {
+            grid-template-columns: 1fr;
+        }
+
+        .sequencer {
+            grid-template-columns: 55px repeat(16, 1fr);
+            gap: 2px;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>PHONK LAB</h1>
+    <p>Build beats. Add bass. Make noise.</p>
+</header>
+
+<div class="app">
+
+    <!-- AUDIO -->
+    <section class="panel">
+        <h2>🎵 AUDIO DECK</h2>
+
+        <input type="file" id="audioFile" accept="audio/*">
+
+        <div class="controls">
+            <button id="playBtn">▶ PLAY</button>
+            <button id="pauseBtn">⏸ PAUSE</button>
+            <button id="stopBtn">⏹ STOP</button>
+        </div>
+
+        <div class="control">
+            <label>
+                Volume
+                <span class="value" id="volumeValue">80%</span>
+            </label>
+
+            <input type="range"
+                   id="volume"
+                   min="0"
+                   max="100"
+                   value="80">
+        </div>
+
+        <div class="control">
+            <label>
+                Playback Speed
+                <span class="value" id="speedValue">1.00x</span>
+            </label>
+
+            <input type="range"
+                   id="speed"
+                   min="0.5"
+                   max="2"
+                   value="1"
+                   step="0.05">
+        </div>
+
+        <p class="status" id="audioStatus">
+            No audio loaded.
+        </p>
+    </section>
+
+
+    <!-- EFFECTS -->
+    <section class="panel">
+        <h2>🎚 EFFECTS</h2>
+
+        <div class="control">
+            <label>
+                BPM
+                <span class="value" id="bpmValue">140</span>
+            </label>
+
+            <input type="range"
+                   id="bpm"
+                   min="60"
+                   max="220"
+                   value="140">
+        </div>
+
+        <div class="control">
+            <label>
+                Bass
+                <span class="value" id="bassValue">50%</span>
+            </label>
+
+            <input type="range"
+                   id="bass"
+                   min="0"
+                   max="100"
+                   value="50">
+        </div>
+
+        <div class="control">
+            <label>
+                Distortion
+                <span class="value" id="distortionValue">20%</span>
+            </label>
+
+            <input type="range"
+                   id="distortion"
+                   min="0"
+                   max="100"
+                   value="20">
+        </div>
+
+        <div class="control">
+            <label>
+                Low-pass Filter
+                <span class="value" id="filterValue">18000 Hz</span>
+            </label>
+
+            <input type="range"
+                   id="filter"
+                   min="200"
+                   max="20000"
+                   value="18000">
+        </div>
+
+    </section>
+
+
+    <!-- DRUM MACHINE -->
+    <section class="panel wide">
+
+        <h2>🥁 PHONK DRUM MACHINE</h2>
+
+        <div class="controls">
+            <button id="drumPlay">▶ START BEAT</button>
+            <button id="drumStop">⏹ STOP BEAT</button>
+            <button id="randomBeat">⚡ RANDOMIZE</button>
+        </div>
+
+        <div class="sequencer" id="sequencer"></div>
+
+    </section>
+
+
+    <!-- 808 -->
+    <section class="panel">
+
+        <h2>🔊 808 BASS</h2>
+
+        <p>Keyboard: A S D F G H J K</p>
+
+        <div class="keyboard">
+
+            <div class="key" data-key="a">A<br>C</div>
+            <div class="key" data-key="s">S<br>D</div>
+            <div class="key" data-key="d">D<br>E</div>
+            <div class="key" data-key="f">F<br>F</div>
+            <div class="key" data-key="g">G<br>G</div>
+            <div class="key" data-key="h">H<br>A</div>
+            <div class="key" data-key="j">J<br>B</div>
+            <div class="key" data-key="k">K<br>C</div>
+
+        </div>
+
+    </section>
+
+
+    <!-- PRESETS -->
+    <section class="panel">
+
+        <h2>💾 PRESETS</h2>
+
+        <div class="controls">
+            <button id="savePreset">SAVE PRESET</button>
+            <button id="loadPreset">LOAD PRESET</button>
+            <button id="resetPreset">RESET</button>
+        </div>
+
+        <p class="status">
+            Presets are saved locally in your browser.
+        </p>
+
+    </section>
+
+</div>
+
+
+<script>
+
+/* ============================================================
+   AUDIO PLAYER
+============================================================ */
+
+let audio = new Audio();
+
+const audioFile = document.getElementById("audioFile");
+
+const playBtn = document.getElementById("playBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+const stopBtn = document.getElementById("stopBtn");
+
+const volume = document.getElementById("volume");
+const speed = document.getElementById("speed");
+
+audioFile.addEventListener("change", function () {
+
+    const file = this.files[0];
+
+    if (!file) return;
+
+    audio.src = URL.createObjectURL(file);
+
+    document.getElementById("audioStatus").textContent =
+        "Loaded: " + file.name;
+});
+
+
+playBtn.onclick = () => {
+
+    if (audio.src) {
+        audio.play();
+    }
+
+};
+
+
+pauseBtn.onclick = () => {
+
+    audio.pause();
+
+};
+
+
+stopBtn.onclick = () => {
+
+    audio.pause();
+
+    audio.currentTime = 0;
+
+};
+
+
+volume.oninput = () => {
+
+    audio.volume = volume.value / 100;
+
+    document.getElementById("volumeValue").textContent =
+        volume.value + "%";
+
+};
+
+
+speed.oninput = () => {
+
+    audio.playbackRate = speed.value;
+
+    document.getElementById("speedValue").textContent =
+        Number(speed.value).toFixed(2) + "x";
+
+};
+
+
+/* ============================================================
+   AUDIO ENGINE
+============================================================ */
+
+const AudioContextClass =
+    window.AudioContext || window.webkitAudioContext;
+
+const ctx = new AudioContextClass();
+
+let masterGain = ctx.createGain();
+
+masterGain.gain.value = 0.7;
+
+masterGain.connect(ctx.destination);
+
+
+/* ============================================================
+   SYNTH DRUMS
+============================================================ */
+
+function kick() {
+
+    const osc = ctx.createOscillator();
+
+    const gain = ctx.createGain();
+
+    osc.frequency.setValueAtTime(150, ctx.currentTime);
+
+    osc.frequency.exponentialRampToValueAtTime(
+        40,
+        ctx.currentTime + 0.15
+    );
+
+    gain.gain.setValueAtTime(
+        1,
+        ctx.currentTime
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        ctx.currentTime + 0.3
+    );
+
+    osc.connect(gain);
+
+    gain.connect(masterGain);
+
+    osc.start();
+
+    osc.stop(ctx.currentTime + 0.3);
+
+}
+
+
+function snare() {
+
+    const bufferSize = ctx.sampleRate * 0.2;
+
+    const buffer =
+        ctx.createBuffer(
+            1,
+            bufferSize,
+            ctx.sampleRate
+        );
+
+    const data =
+        buffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+
+        data[i] =
+            Math.random() * 2 - 1;
+
+    }
+
+    const noise =
+        ctx.createBufferSource();
+
+    noise.buffer = buffer;
+
+    const gain =
+        ctx.createGain();
+
+    gain.gain.setValueAtTime(
+        0.4,
+        ctx.currentTime
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.01,
+        ctx.currentTime + 0.2
+    );
+
+    noise.connect(gain);
+
+    gain.connect(masterGain);
+
+    noise.start();
+
+}
+
+
+function hat() {
+
+    const bufferSize = ctx.sampleRate * 0.05;
+
+    const buffer =
+        ctx.createBuffer(
+            1,
+            bufferSize,
+            ctx.sampleRate
+        );
+
+    const data =
+        buffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+
+        data[i] =
+            Math.random() * 2 - 1;
+
+    }
+
+    const source =
+        ctx.createBufferSource();
+
+    source.buffer = buffer;
+
+    const filter =
+        ctx.createBiquadFilter();
+
+    filter.type = "highpass";
+
+    filter.frequency.value = 7000;
+
+    const gain =
+        ctx.createGain();
+
+    gain.gain.value = 0.15;
+
+    source.connect(filter);
+
+    filter.connect(gain);
+
+    gain.connect(masterGain);
+
+    source.start();
+
+}
+
+
+/* ============================================================
+   808 SYNTH
+============================================================ */
+
+const notes = {
+
+    a: 65.41,
+    s: 73.42,
+    d: 82.41,
+    f: 87.31,
+    g: 98.00,
+    h: 110.00,
+    j: 123.47,
+    k: 130.81
+
+};
+
+
+function play808(frequency) {
+
+    if (ctx.state === "suspended") {
+
+        ctx.resume();
+
+    }
+
+    const osc =
+        ctx.createOscillator();
+
+    const gain =
+        ctx.createGain();
+
+    osc.type = "sine";
+
+    osc.frequency.value =
+        frequency;
+
+    gain.gain.setValueAtTime(
+        0.7,
+        ctx.currentTime
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        ctx.currentTime + 0.8
+    );
+
+    osc.connect(gain);
+
+    gain.connect(masterGain);
+
+    osc.start();
+
+    osc.stop(
+        ctx.currentTime + 0.8
+    );
+
+}
+
+
+/* Keyboard */
+
+document.addEventListener(
+    "keydown",
+    function (event) {
+
+        const key =
+            event.key.toLowerCase();
+
+        if (notes[key]) {
+
+            play808(notes[key]);
+
+            const element =
+                document.querySelector(
+                    `[data-key="${key}"]`
+                );
+
+            if (element) {
+
+                element.classList.add(
+                    "active"
+                );
+
+                setTimeout(() => {
+
+                    element.classList.remove(
+                        "active"
+                    );
+
+                }, 150);
+
+            }
+
+        }
+
+    }
+);
+
+
+/* Mouse piano */
+
+document.querySelectorAll(".key")
+.forEach(key => {
+
+    key.addEventListener(
+        "mousedown",
+        function () {
+
+            play808(
+                notes[this.dataset.key]
+            );
+
+        }
+    );
+
+});
+
+
+/* ============================================================
+   SEQUENCER
+============================================================ */
+
+const instruments = [
+
+    "Kick",
+    "Snare",
+    "Hat"
+
+];
+
+
+let pattern = {
+
+    Kick:  [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,1,0],
+
+    Snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+
+    Hat:   [1,0,1,0, 1,1,0,1, 1,0,1,0, 1,1,0,1]
+
+};
+
+
+const sequencer =
+    document.getElementById("sequencer");
+
+
+function createSequencer() {
+
+    sequencer.innerHTML = "";
+
+    instruments.forEach(instrument => {
+
+        const label =
+            document.createElement("div");
+
+        label.className =
+            "step-label";
+
+        label.textContent =
+            instrument;
+
+        sequencer.appendChild(label);
+
+
+        for (let i = 0; i < 16; i++) {
+
+            const step =
+                document.createElement("div");
+
+            step.className =
+                "step";
+
+            if (
+                pattern[instrument][i]
+            ) {
+
+                step.classList.add(
+                    "active"
+                );
+
+            }
+
+            step.dataset.instrument =
+                instrument;
+
+            step.dataset.step = i;
+
+            step.onclick = () => {
+
+                pattern[instrument][i] =
+                    pattern[instrument][i]
+                        ? 0
+                        : 1;
+
+                step.classList.toggle(
+                    "active"
+                );
+
+            };
+
+            sequencer.appendChild(step);
+
+        }
+
+    });
+
+}
+
+
+createSequencer();
+
+
+/* ============================================================
+   BEAT PLAYBACK
+============================================================ */
+
+let beatPlaying = false;
+
+let currentStep = 0;
+
+let beatInterval = null;
+
+
+function playStep() {
+
+    document
+        .querySelectorAll(".step")
+        .forEach(step => {
+
+            step.classList.remove(
+                "playing"
+            );
+
+        });
+
+
+    document
+        .querySelectorAll(
+            `[data-step="${currentStep}"]`
+        )
+        .forEach(step => {
+
+            step.classList.add(
+                "playing"
+            );
+
+        });
+
+
+    if (
+        pattern.Kick[currentStep]
+    ) {
+
+        kick();
+
+    }
+
+
+    if (
+        pattern.Snare[currentStep]
+    ) {
+
+        snare();
+
+    }
+
+
+    if (
+        pattern.Hat[currentStep]
+    ) {
+
+        hat();
+
+    }
+
+
+    currentStep =
+        (currentStep + 1) % 16;
+
+}
+
+
+function startBeat() {
+
+    if (beatPlaying) return;
+
+    if (ctx.state === "suspended") {
+
+        ctx.resume();
+
+    }
+
+    beatPlaying = true;
+
+    currentStep = 0;
+
+    playStep();
+
+
+    const bpm =
+        Number(
+            document.getElementById("bpm")
+            .value
+        );
+
+
+    const stepTime =
+        (60 / bpm) / 4;
+
+
+    beatInterval =
+        setInterval(
+            playStep,
+            stepTime * 1000
+        );
+
+}
+
+
+function stopBeat() {
+
+    beatPlaying = false;
+
+    clearInterval(
+        beatInterval
+    );
+
+    document
+        .querySelectorAll(".step")
+        .forEach(step => {
+
+            step.classList.remove(
+                "playing"
+            );
+
+        });
+
+}
+
+
+document
+    .getElementById("drumPlay")
+    .onclick = startBeat;
+
+
+document
+    .getElementById("drumStop")
+    .onclick = stopBeat;
+
+
+/* ============================================================
+   BPM
+============================================================ */
+
+const bpmSlider =
+    document.getElementById("bpm");
+
+
+bpmSlider.oninput = () => {
+
+    document
+        .getElementById("bpmValue")
+        .textContent =
+            bpmSlider.value;
+
+
+    if (beatPlaying) {
+
+        stopBeat();
+
+        startBeat();
+
+    }
+
+};
+
+
+/* ============================================================
+   RANDOM BEAT
+============================================================ */
+
+document
+    .getElementById("randomBeat")
+    .onclick = () => {
+
+        instruments.forEach(
+            instrument => {
+
+                for (
+                    let i = 0;
+                    i < 16;
+                    i++
+                ) {
+
+                    const chance =
+                        instrument === "Hat"
+                            ? 0.55
+                            : 0.25;
+
+
+                    pattern[instrument][i] =
+                        Math.random() < chance
+                            ? 1
+                            : 0;
+
+                }
+
+            }
+        );
+
+
+        createSequencer();
+
+    };
+
+
+/* ============================================================
+   PRESETS
+============================================================ */
+
+document
+    .getElementById("savePreset")
+    .onclick = () => {
+
+        const preset = {
+
+            bpm:
+                bpmSlider.value,
+
+            volume:
+                volume.value,
+
+            speed:
+                speed.value,
+
+            bass:
+                document
+                    .getElementById("bass")
+                    .value,
+
+            distortion:
+                document
+                    .getElementById("distortion")
+                    .value,
+
+            filter:
+                document
+                    .getElementById("filter")
+                    .value,
+
+            pattern
+
+        };
+
+
+        localStorage.setItem(
+            "phonkPreset",
+            JSON.stringify(preset)
+        );
+
+
+        alert("Preset saved!");
+
+    };
+
+
+document
+    .getElementById("loadPreset")
+    .onclick = () => {
+
+        const saved =
+            localStorage.getItem(
+                "phonkPreset"
+            );
+
+
+        if (!saved) {
+
+            alert(
+                "No preset found!"
+            );
+
+            return;
+
+        }
+
+
+        const preset =
+            JSON.parse(saved);
+
+
+        bpmSlider.value =
+            preset.bpm;
+
+        volume.value =
+            preset.volume;
+
+        speed.value =
+            preset.speed;
+
+        pattern =
+            preset.pattern;
+
+
+        bpmSlider.oninput();
+
+        volume.oninput();
+
+        speed.oninput();
+
+        createSequencer();
+
+        alert("Preset loaded!");
+
+    };
+
+
+document
+    .getElementById("resetPreset")
+    .onclick = () => {
+
+        localStorage.removeItem(
+            "phonkPreset"
+        );
+
+        location.reload();
+
+    };
+
+
+/* ============================================================
+   EFFECT DISPLAY
+============================================================ */
+
+[
+    "bass",
+    "distortion",
+    "filter"
+
+].forEach(id => {
+
+    const slider =
+        document.getElementById(id);
+
+    slider.oninput = () => {
+
+        const value =
+            slider.value;
+
+        const display =
+            document.getElementById(
+                id + "Value"
+            );
+
+
+        if (id === "filter") {
+
+            display.textContent =
+                value + " Hz";
+
+        }
+
+        else {
+
+            display.textContent =
+                value + "%";
+
+        }
+
+    };
+
+});
+
+</script>
+
+</body>
+</html>
